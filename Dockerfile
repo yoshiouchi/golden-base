@@ -1,21 +1,28 @@
-# Golden base image (simple, reproducible)
-FROM --platform=linux/amd64 alpine:3.20
+# Golden base v1.0.1 (Debian) — intentionally different from Alpine
+FROM --platform=linux/amd64 debian:bookworm-slim
 
-# Minimal baseline packages and non-root user
-RUN apk add --no-cache ca-certificates tzdata && \
-    addgroup -S app && adduser -S -G app app && \
-    mkdir -p /app && chown -R app:app /app
+ARG DEBIAN_FRONTEND=noninteractive
 
-# Helpful OCI labels for later identification in Sysdig
+# Minimal baseline + non-root user
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates tzdata \
+ && rm -rf /var/lib/apt/lists/* \
+ && groupadd -r app && useradd -r -g app app \
+ && mkdir -p /app && chown -R app:app /app
+
+# Unique marker so ancestry is unmistakable
+RUN echo "Bullish Golden Base v1.0.1 — marker file" > /golden-base.txt \
+ && chown app:app /golden-base.txt
+
+# Helpful labels (updated version)
 LABEL org.opencontainers.image.title="bullish-golden-base" \
-      org.opencontainers.image.description="Bullish standard golden base (Alpine 3.20) used as the first layer for app images" \
-      org.opencontainers.image.version="1.0.0" \
+      org.opencontainers.image.description="Bullish standard golden base (Debian) used as the first layer for app images" \
+      org.opencontainers.image.version="1.0.1" \
       org.opencontainers.image.vendor="Bullish" \
       com.bullish.golden="true" \
-      com.bullish.golden.version="1.0.0"
+      com.bullish.golden.version="1.0.1"
 
 USER app
 WORKDIR /app
-
-# Keep it generic; children will set ENTRYPOINT/CMD
 CMD ["/bin/sh"]
+
